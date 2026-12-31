@@ -2,20 +2,22 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#090C12"
+    android:background="@drawable/bg_root"
     android:fillViewport="true">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="22dp"
+        android:paddingStart="20dp"
+        android:paddingEnd="20dp"
+        android:paddingTop="28dp"
+        android:paddingBottom="26dp"
         android:gravity="center_horizontal">
 
         <ImageView
-            android:layout_width="86dp"
-            android:layout_height="86dp"
-            android:layout_marginTop="16dp"
+            android:layout_width="80dp"
+            android:layout_height="80dp"
             android:src="@mipmap/ic_launcher"
             android:contentDescription="@string/app_name" />
 
@@ -24,71 +26,160 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
             android:text="Kovex Cast"
-            android:textColor="#38BDF8"
+            android:textColor="#F8FAFC"
             android:textSize="28sp"
             android:textStyle="bold" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="Wireless &amp; USB Screen + Full Audio Cast"
-            android:textColor="#94A3B8"
-            android:textSize="13sp" />
+            android:layout_marginTop="3dp"
+            android:text="STUDIO-GRADE WIRELESS &amp; USB CASTER"
+            android:textColor="#38BDF8"
+            android:textSize="11sp"
+            android:letterSpacing="0.12"
+            android:textStyle="bold" />
 
+        <!-- Status Card -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="22dp"
-            android:background="#111622"
+            android:layout_marginTop="20dp"
+            android:background="@drawable/bg_card"
             android:orientation="vertical"
             android:padding="16dp">
 
-            <TextView
-                android:id="@+id/tv_status"
-                android:layout_width="wrap_content"
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="● Ready to Cast"
-                android:textColor="#F59E0B"
-                android:textSize="15sp"
-                android:textStyle="bold" />
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+
+                <TextView
+                    android:id="@+id/tv_status"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_pill_ready"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:paddingTop="5dp"
+                    android:paddingBottom="5dp"
+                    android:text="● Ready to Cast"
+                    android:textColor="#FCD34D"
+                    android:textSize="12.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tv_timer"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:text=""
+                    android:textColor="#86EFAC"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
 
             <TextView
                 android:id="@+id/tv_ip"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:text="Phone Wi-Fi IP: Detecting…"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_chip"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:paddingTop="6dp"
+                android:paddingBottom="6dp"
+                android:text="Wi-Fi IP: Detecting… (tap to copy)"
                 android:textColor="#E2E8F0"
-                android:textSize="13sp" />
+                android:textSize="12.5sp"
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tv_audio"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:text="Audio Capture: Ready (Game + Media)"
+                android:layout_marginTop="10dp"
+                android:text="Audio: Android 10+ Internal (Game + Media)"
                 android:textColor="#86EFAC"
-                android:textSize="12.5sp" />
+                android:textSize="12sp" />
         </LinearLayout>
 
+        <!-- Primary Action Button -->
         <Button
             android:id="@+id/btn_cast"
             android:layout_width="match_parent"
             android:layout_height="58dp"
             android:layout_marginTop="16dp"
-            android:backgroundTint="#38BDF8"
-            android:text="Start Casting"
+            android:background="@drawable/bg_btn_primary"
+            android:text="▶  Start Casting"
             android:textAllCaps="false"
-            android:textColor="#090C12"
-            android:textSize="16sp"
+            android:textColor="#FFFFFF"
+            android:textSize="16.5sp"
             android:textStyle="bold" />
 
+        <!-- Quick Options Card -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="22dp"
-            android:background="#111622"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/bg_card"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="QUICK OPTIONS"
+                android:textColor="#38BDF8"
+                android:textSize="11sp"
+                android:letterSpacing="0.08"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:orientation="horizontal">
+
+                <CheckBox
+                    android:id="@+id/chk_keep_on"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:checked="true"
+                    android:text="Keep Screen On"
+                    android:textColor="#E2E8F0"
+                    android:textSize="12.5sp" />
+
+                <Button
+                    android:id="@+id/btn_copy_ip"
+                    android:layout_width="wrap_content"
+                    android:layout_height="38dp"
+                    android:background="@drawable/bg_chip"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:text="Copy IP"
+                    android:textAllCaps="false"
+                    android:textColor="#E2E8F0"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="Change Resolution, FPS, Filters, Recording &amp; Rotate directly from Kovex Cast PC."
+                android:textColor="#94A3B8"
+                android:textSize="11.5sp" />
+        </LinearLayout>
+
+        <!-- Nearby PCs Card -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:background="@drawable/bg_card"
             android:orientation="vertical"
             android:padding="16dp">
 
@@ -98,6 +189,7 @@
                 android:text="NEARBY PCs ON WI-FI"
                 android:textColor="#38BDF8"
                 android:textSize="11sp"
+                android:letterSpacing="0.08"
                 android:textStyle="bold" />
 
             <TextView
@@ -105,16 +197,47 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
+                android:lineSpacingExtra="4dp"
                 android:text="Open Kovex Cast on your PC (Wi-Fi or USB cable)."
                 android:textColor="#94A3B8"
                 android:textSize="13sp" />
         </LinearLayout>
 
+        <!-- USB Zero-Lag Guide Card -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:background="@drawable/bg_card"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="USB ZERO-LAG MODE"
+                android:textColor="#86EFAC"
+                android:textSize="11sp"
+                android:letterSpacing="0.08"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:lineSpacingExtra="3dp"
+                android:text="1. Enable Developer Options &amp; USB Debugging
+2. Plug USB cable into PC
+3. Click USB Connect on Kovex Cast PC"
+                android:textColor="#CBD5E1"
+                android:textSize="12sp" />
+        </LinearLayout>
+
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="26dp"
-            android:text="Powered by LAKIYA LIVE • v1.0.0"
+            android:layout_marginTop="24dp"
+            android:text="Powered by LAKIYA LIVE • v2.0.0"
             android:textColor="#64748B"
             android:textSize="11sp" />
     </LinearLayout>

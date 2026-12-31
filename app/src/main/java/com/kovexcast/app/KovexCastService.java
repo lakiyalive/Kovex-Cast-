@@ -9,6 +9,7 @@ import android.content.Intent;
 import android.content.pm.ServiceInfo;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.graphics.PixelFormat;
 import android.graphics.Point;
 import android.hardware.display.DisplayManager;
@@ -26,6 +27,7 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.IBinder;
+import android.os.Process;
 import android.util.Base64;
 import android.util.DisplayMetrics;
 import android.view.Display;
@@ -33,6 +35,7 @@ import android.view.WindowManager;
 
 import org.json.JSONObject;
 
+import java.io.BufferedOutputStream;
 import java.io.BufferedReader;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
@@ -67,16 +70,17 @@ public class KovexCastService extends Service {
     private Handler captureHandler;
     private DisplayManager.DisplayListener displayListener;
 
-    private volatile int targetMaxW = 1280;
+    private volatile int targetMaxW = 960;
     private volatile int targetFps = 30;
-    private volatile int targetQuality = 72;
-    private volatile long lastFrameMs = 0L;
+    private volatile int targetQuality = 60;
+    private volatile long lastFrameNs = 0L;
     private volatile byte[] lastJpeg = null;
     private final Object frameLock = new Object();
 
     private Bitmap rawBmp = null;
     private Bitmap cropBmp = null;
-    private final ByteArrayOutputStream baos = new ByteArrayOutputStream(131072);
+    private Canvas cropCanvas = null;
+    private final ByteArrayOutputStream baos = new ByteArrayOutputStream(98304);
 
     private volatile boolean running = false;
     private ServerSocket mjpegServer, ctrlServer, audioServer;
@@ -140,7 +144,7 @@ public class KovexCastService extends Service {
             @Override public void onStop() { stopCasting(); stopSelf(); }
         }, null);
 
-        captureThread = new HandlerThread("KovexCastCapture");
+        captureThread = new HandlerThread("KovexCastCapture", Process.THREAD_PRIORITY_DISPLAY);
         captureThread.start();
         captureHandler = new Handler(captureThread.getLooper());
 
@@ -207,9 +211,10 @@ public class KovexCastService extends Service {
             try {
                 img = reader.acquireLatestImage();
                 if (img == null) return;
-                long now = System.currentTimeMillis();
-                if (now - lastFrameMs < (1000L / Math.max(10, targetFps))) return;
-                lastFrameMs = now;
+                long nowNs = System.nanoTime();
+                long minIntervalNs = 1_000_000_000L / Math.max(10, targetFps);
+                if (nowNs - lastFrameNs < (minIntervalNs - 2_500_000L)) return;
+                lastFrameNs = nowNs;
 
                 Image.Plane plane = img.getPlanes()[0];
                 ByteBuffer buf = plane.getBuffer();
@@ -221,6 +226,7 @@ public class KovexCastService extends Service {
                     if (rawBmp != null) rawBmp.recycle();
                     rawBmp = Bitmap.createBitmap(bmpW, capH, Bitmap.Config.ARGB_8888);
                 }
+                buf.rewind();
                 rawBmp.copyPixelsFromBuffer(buf);
 
                 Bitmap outBmp = rawBmp;
@@ -228,8 +234,9 @@ public class KovexCastService extends Service {
                     if (cropBmp == null || cropBmp.getWidth() != capW || cropBmp.getHeight() != capH) {
                         if (cropBmp != null) cropBmp.recycle();
                         cropBmp = Bitmap.createBitmap(capW, capH, Bitmap.Config.ARGB_8888);
+                        cropCanvas = new Canvas(cropBmp);
                     }
-                    new android.graphics.Canvas(cropBmp).drawBitmap(rawBmp, 0, 0, null);
+                    cropCanvas.drawBitmap(rawBmp, 0, 0, null);
                     outBmp = cropBmp;
                 }
                 baos.reset();
@@ -274,24 +281,26 @@ public class KovexCastService extends Service {
     private void handleMjpeg(Socket s) {
         try {
             s.setTcpNoDelay(true);
+            try { s.setSendBufferSize(128 * 1024); } catch (Throwable ignored) {}
             BufferedReader br = new BufferedReader(new InputStreamReader(s.getInputStream()));
             String line;
             while ((line = br.readLine()) != null && !line.isEmpty()) {}
-            OutputStream out = s.getOutputStream();
-            out.write(("HTTP/1.1 200 OK\r\nContent-Type: multipart/x-mixed-replace; boundary=kcframe\r\nCache-Control: no-cache\r\nConnection: close\r\nAccess-Control-Allow-Origin: *\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
+            OutputStream out = new BufferedOutputStream(s.getOutputStream(), 65536);
+            out.write(("HTTP/1.1 200 OK\r\nContent-Type: multipart/x-mixed-replace; boundary=kcframe\r\nCache-Control: no-cache, no-store, must-revalidate\r\nPragma: no-cache\r\nConnection: close\r\nAccess-Control-Allow-Origin: *\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
             out.flush();
+            final byte[] crlf = "\r\n".getBytes(StandardCharsets.US_ASCII);
             byte[] last = null;
             while (running && !s.isClosed()) {
                 byte[] frame;
                 synchronized (frameLock) {
-                    if (lastJpeg == null || lastJpeg == last) frameLock.wait(250);
+                    if (lastJpeg == null || lastJpeg == last) frameLock.wait(100);
                     frame = lastJpeg;
                 }
-                if (frame == null) continue;
+                if (frame == null || frame == last) continue;
                 last = frame;
                 out.write(("--kcframe\r\nContent-Type: image/jpeg\r\nContent-Length: " + frame.length + "\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
                 out.write(frame);
-                out.write("\r\n".getBytes(StandardCharsets.US_ASCII));
+                out.write(crlf);
                 out.flush();
             }
         } catch (Throwable ignored) {
@@ -344,8 +353,8 @@ public class KovexCastService extends Service {
                 if (captureHandler != null) captureHandler.post(this::rebuildVirtualDisplay);
             } else if ("cfg".equals(t)) {
                 targetFps = Math.max(10, Math.min(60, obj.optInt("fps", 30)));
-                targetQuality = Math.max(30, Math.min(95, obj.optInt("q", 72)));
-                int w = obj.optInt("w", 1280);
+                targetQuality = Math.max(30, Math.min(95, obj.optInt("q", 60)));
+                int w = obj.optInt("w", 960);
                 if (w != targetMaxW) {
                     targetMaxW = Math.max(480, Math.min(1920, w));
                     if (captureHandler != null) captureHandler.post(this::rebuildVirtualDisplay);
@@ -493,7 +502,7 @@ public class KovexCastService extends Service {
         try { if (mediaProjection != null) mediaProjection.stop(); } catch (Throwable ignored) {}
         try { if (captureThread != null) captureThread.quitSafely(); } catch (Throwable ignored) {}
         if (rawBmp != null) { try { rawBmp.recycle(); } catch (Throwable ignored) {} rawBmp = null; }
-        if (cropBmp != null) { try { cropBmp.recycle(); } catch (Throwable ignored) {} cropBmp = null; }
+        if (cropBmp != null) { try { cropBmp.recycle(); } catch (Throwable ignored) {} cropBmp = null; cropCanvas = null; }
     }
 
     @Override
